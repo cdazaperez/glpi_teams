@@ -1,0 +1,121 @@
+# ============================================
+# GLPI Teams Integration - Routing Rules
+# ============================================
+#
+# This file defines ticket routing rules.
+# Rules are evaluated in order of priority (lower number = higher priority).
+# First matching rule wins.
+#
+# Conditions available:
+#   - category_id: Single ID or list of IDs
+#   - priority: Can be number, list, or object with gte/lte/eq
+#   - urgency: Same as priority
+#   - keywords: List of keywords to search in title/content
+#   - title_regex: Regex pattern for title
+#   - content_regex: Regex pattern for content
+#
+
+rules:
+  # High priority / Critical issues
+  - name: "Critical Security Issues"
+    priority: 10
+    description: "Route critical security incidents to Security team"
+    conditions:
+      keywords:
+        - "security breach"
+        - "hack"
+        - "malware"
+        - "ransomware"
+        - "data leak"
+      priority:
+        gte: 4
+    assign_to_group_id: 5  # Security Team
+    set_priority: 6  # Major
+    notify_teams_channel: "security-alerts"
+
+  - name: "VIP Users - Executive Support"
+    priority: 20
+    description: "Priority handling for executive users"
+    conditions:
+      keywords:
+        - "[VIP]"
+        - "[EJECUTIVO]"
+    assign_to_group_id: 2  # VIP Support
+    set_priority: 5
+
+  # Infrastructure issues
+  - name: "Network Issues"
+    priority: 50
+    description: "Route network problems to Network team"
+    conditions:
+      category_id: [10, 11, 12]  # Network categories
+      keywords:
+        - "network"
+        - "internet"
+        - "connectivity"
+        - "vpn"
+        - "wifi"
+    assign_to_group_id: 3  # Network Team
+
+  - name: "Server Issues"
+    priority: 51
+    description: "Route server problems to Server team"
+    conditions:
+      category_id: [20, 21]  # Server categories
+    assign_to_group_id: 4  # Server Team
+
+  # Software issues
+  - name: "Email Issues"
+    priority: 60
+    description: "Route email problems"
+    conditions:
+      keywords:
+        - "outlook"
+        - "email"
+        - "correo"
+        - "exchange"
+    assign_to_group_id: 6  # Email Support
+
+  - name: "Microsoft 365"
+    priority: 61
+    description: "Route M365 issues"
+    conditions:
+      keywords:
+        - "office 365"
+        - "microsoft 365"
+        - "teams"
+        - "sharepoint"
+        - "onedrive"
+    assign_to_group_id: 7  # M365 Team
+
+  # Hardware issues
+  - name: "Hardware Issues"
+    priority: 70
+    description: "Route hardware problems"
+    conditions:
+      category_id: [30, 31, 32]  # Hardware categories
+      keywords:
+        - "hardware"
+        - "laptop"
+        - "desktop"
+        - "printer"
+        - "monitor"
+    assign_to_group_id: 8  # Hardware Team
+
+  # Default routing by category
+  - name: "General IT Support"
+    priority: 100
+    description: "Default IT support routing"
+    conditions:
+      category_id: [1, 2, 3]  # General categories
+    assign_to_group_id: 1  # Level 1 Support
+
+# Category to Group default mappings
+# Used when no routing rule matches
+category_mappings:
+  1: 1   # General -> Level 1 Support
+  2: 1   # Software -> Level 1 Support
+  3: 1   # Hardware Requests -> Level 1 Support
+  10: 3  # Network -> Network Team
+  20: 4  # Servers -> Server Team
+  30: 8  # Hardware Issues -> Hardware Team

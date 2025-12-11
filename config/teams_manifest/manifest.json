@@ -1,0 +1,83 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.16/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.16",
+  "version": "1.0.0",
+  "id": "{{MICROSOFT_APP_ID}}",
+  "packageName": "com.yourcompany.glpi.teams",
+  "developer": {
+    "name": "Your Company",
+    "websiteUrl": "https://yourcompany.com",
+    "privacyUrl": "https://yourcompany.com/privacy",
+    "termsOfUseUrl": "https://yourcompany.com/terms"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "GLPI Support",
+    "full": "GLPI Support Ticket System"
+  },
+  "description": {
+    "short": "Create and manage support tickets from Teams",
+    "full": "This app integrates GLPI helpdesk with Microsoft Teams, allowing users to create, view, and manage support tickets directly from their Teams chat."
+  },
+  "accentColor": "#0078D4",
+  "bots": [
+    {
+      "botId": "{{MICROSOFT_APP_ID}}",
+      "scopes": ["personal", "team", "groupchat"],
+      "supportsFiles": true,
+      "isNotificationOnly": false,
+      "commandLists": [
+        {
+          "scopes": ["personal", "team", "groupchat"],
+          "commands": [
+            {
+              "title": "crear ticket",
+              "description": "Create a new support ticket"
+            },
+            {
+              "title": "mis tickets",
+              "description": "View your open tickets"
+            },
+            {
+              "title": "ticket #",
+              "description": "View a specific ticket by number"
+            },
+            {
+              "title": "dashboard",
+              "description": "View agent dashboard (agents only)"
+            },
+            {
+              "title": "ayuda",
+              "description": "Show help and available commands"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "composeExtensions": [],
+  "configurableTabs": [],
+  "staticTabs": [
+    {
+      "entityId": "tickets",
+      "name": "My Tickets",
+      "contentUrl": "https://{{BOT_DOMAIN}}/tabs/tickets",
+      "scopes": ["personal"]
+    }
+  ],
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [
+    "{{BOT_DOMAIN}}",
+    "token.botframework.com"
+  ],
+  "webApplicationInfo": {
+    "id": "{{MICROSOFT_APP_ID}}",
+    "resource": "api://{{BOT_DOMAIN}}/{{MICROSOFT_APP_ID}}"
+  }
+}
