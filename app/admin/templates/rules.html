@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Header Actions -->
+<div class="flex justify-between items-center mb-6">
+    <p class="text-gray-600">Define automatic ticket routing rules based on category, keywords, and priority.</p>
+    <a href="/admin/rules/new" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        New Rule
+    </a>
+</div>
+
+<!-- Rules List -->
+<div class="space-y-4">
+    {% for rule in rules %}
+    <div class="bg-white rounded-lg shadow p-6 {% if not rule.is_active %}opacity-60{% endif %}">
+        <div class="flex justify-between items-start">
+            <div class="flex-1">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold bg-gray-200 text-gray-700 px-2 py-1 rounded">
+                        Priority: {{ rule.priority }}
+                    </span>
+                    <h3 class="text-lg font-semibold text-gray-900">{{ rule.name }}</h3>
+                    {% if rule.is_active %}
+                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Active</span>
+                    {% else %}
+                    <span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">Inactive</span>
+                    {% endif %}
+                </div>
+
+                {% if rule.description %}
+                <p class="text-gray-600 mt-2">{{ rule.description }}</p>
+                {% endif %}
+
+                <div class="mt-4 grid grid-cols-2 gap-4">
+                    <!-- Conditions -->
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-2">Conditions</h4>
+                        <div class="bg-gray-50 p-3 rounded text-sm">
+                            {% if rule.conditions %}
+                                {% if rule.conditions.get('category_id') %}
+                                <p><strong>Category ID:</strong> {{ rule.conditions.category_id }}</p>
+                                {% endif %}
+                                {% if rule.conditions.get('keywords') %}
+                                <p><strong>Keywords:</strong> {{ rule.conditions.keywords | join(', ') }}</p>
+                                {% endif %}
+                                {% if rule.conditions.get('priority') %}
+                                <p><strong>Priority:</strong> {{ rule.conditions.priority }}</p>
+                                {% endif %}
+                                {% if rule.conditions.get('title_regex') %}
+                                <p><strong>Title Regex:</strong> {{ rule.conditions.title_regex }}</p>
+                                {% endif %}
+                            {% else %}
+                            <p class="text-gray-400">No conditions (matches all)</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-2">Actions</h4>
+                        <div class="bg-gray-50 p-3 rounded text-sm">
+                            {% if rule.assign_to_group_id %}
+                            <p><strong>Assign to Group ID:</strong> {{ rule.assign_to_group_id }}</p>
+                            {% endif %}
+                            {% if rule.assign_to_user_id %}
+                            <p><strong>Assign to User ID:</strong> {{ rule.assign_to_user_id }}</p>
+                            {% endif %}
+                            {% if rule.set_priority %}
+                            <p><strong>Set Priority:</strong> {{ rule.set_priority }}</p>
+                            {% endif %}
+                            {% if rule.notify_teams_channel %}
+                            <p><strong>Notify Channel:</strong> {{ rule.notify_teams_channel }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-2 ml-4">
+                <form method="POST" action="/admin/rules/{{ rule.id }}/toggle" class="inline">
+                    <button type="submit" class="p-2 hover:bg-gray-100 rounded" title="Toggle Active">
+                        {% if rule.is_active %}
+                        <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        {% else %}
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        {% endif %}
+                    </button>
+                </form>
+                <a href="/admin/rules/{{ rule.id }}/edit" class="p-2 hover:bg-gray-100 rounded" title="Edit">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                </a>
+                <form method="POST" action="/admin/rules/{{ rule.id }}/delete" class="inline" onsubmit="return confirm('Delete this rule?')">
+                    <button type="submit" class="p-2 hover:bg-gray-100 rounded" title="Delete">
+                        <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-lg shadow p-8 text-center">
+        <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        <h3 class="text-lg font-medium text-gray-900">No routing rules defined</h3>
+        <p class="text-gray-500 mt-1">Create your first rule to start automatic ticket routing.</p>
+        <a href="/admin/rules/new" class="inline-block mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+            Create Rule
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

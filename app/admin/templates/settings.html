@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-3xl space-y-6">
+    <!-- Application Settings -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold mb-4">Application Settings</h3>
+        <dl class="grid grid-cols-2 gap-4">
+            <div>
+                <dt class="text-sm font-medium text-gray-500">Application Name</dt>
+                <dd class="mt-1 text-sm text-gray-900">{{ settings.app_name }}</dd>
+            </div>
+            <div>
+                <dt class="text-sm font-medium text-gray-500">Environment</dt>
+                <dd class="mt-1">
+                    <span class="px-2 py-1 text-xs rounded-full
+                        {% if settings.app_env == 'production' %}bg-green-100 text-green-800
+                        {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                        {{ settings.app_env }}
+                    </span>
+                </dd>
+            </div>
+            <div>
+                <dt class="text-sm font-medium text-gray-500">Debug Mode</dt>
+                <dd class="mt-1">
+                    {% if settings.debug %}
+                    <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Enabled</span>
+                    {% else %}
+                    <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Disabled</span>
+                    {% endif %}
+                </dd>
+            </div>
+        </dl>
+    </div>
+
+    <!-- GLPI Settings -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold mb-4">GLPI Connection</h3>
+        <dl class="grid grid-cols-2 gap-4">
+            <div>
+                <dt class="text-sm font-medium text-gray-500">GLPI URL</dt>
+                <dd class="mt-1 text-sm text-gray-900">{{ settings.glpi_url }}</dd>
+            </div>
+            <div>
+                <dt class="text-sm font-medium text-gray-500">Polling Enabled</dt>
+                <dd class="mt-1">
+                    {% if settings.enable_glpi_polling %}
+                    <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Yes</span>
+                    {% else %}
+                    <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">No</span>
+                    {% endif %}
+                </dd>
+            </div>
+            <div>
+                <dt class="text-sm font-medium text-gray-500">Poll Interval</dt>
+                <dd class="mt-1 text-sm text-gray-900">{{ settings.glpi_poll_interval_seconds }} seconds</dd>
+            </div>
+        </dl>
+    </div>
+
+    <!-- Feature Flags -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold mb-4">Feature Flags</h3>
+        <div class="space-y-3">
+            <div class="flex items-center justify-between py-2 border-b">
+                <div>
+                    <h4 class="text-sm font-medium text-gray-900">Attachments Support</h4>
+                    <p class="text-xs text-gray-500">Allow file attachments in tickets</p>
+                </div>
+                {% if settings.enable_attachments %}
+                <span class="px-3 py-1 text-xs rounded-full bg-green-100 text-green-800">Enabled</span>
+                {% else %}
+                <span class="px-3 py-1 text-xs rounded-full bg-gray-100 text-gray-800">Disabled</span>
+                {% endif %}
+            </div>
+            <div class="flex items-center justify-between py-2 border-b">
+                <div>
+                    <h4 class="text-sm font-medium text-gray-900">Proactive Notifications</h4>
+                    <p class="text-xs text-gray-500">Send automatic notifications to Teams</p>
+                </div>
+                {% if settings.enable_proactive_notifications %}
+                <span class="px-3 py-1 text-xs rounded-full bg-green-100 text-green-800">Enabled</span>
+                {% else %}
+                <span class="px-3 py-1 text-xs rounded-full bg-gray-100 text-gray-800">Disabled</span>
+                {% endif %}
+            </div>
+            <div class="flex items-center justify-between py-2">
+                <div>
+                    <h4 class="text-sm font-medium text-gray-900">n8n Integration</h4>
+                    <p class="text-xs text-gray-500">Workflow automation with n8n</p>
+                </div>
+                {% if settings.n8n_enabled %}
+                <span class="px-3 py-1 text-xs rounded-full bg-green-100 text-green-800">Enabled</span>
+                {% else %}
+                <span class="px-3 py-1 text-xs rounded-full bg-gray-100 text-gray-800">Disabled</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Info -->
+    <div class="bg-blue-50 rounded-lg p-4">
+        <div class="flex">
+            <svg class="w-5 h-5 text-blue-600 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+            </svg>
+            <div>
+                <h4 class="text-sm font-medium text-blue-800">Configuration Note</h4>
+                <p class="text-sm text-blue-700 mt-1">
+                    Settings are loaded from environment variables. To change these values,
+                    update your <code class="bg-blue-100 px-1 rounded">.env</code> file and restart the application.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

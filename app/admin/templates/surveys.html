@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Stats -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-gray-500 text-sm">Total Responses</h3>
+        <p class="text-3xl font-bold text-blue-600">{{ total }}</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-gray-500 text-sm">Average Rating</h3>
+        <p class="text-3xl font-bold text-green-600">{{ avg_rating }}/5</p>
+    </div>
+    <div class="bg-white rounded-lg shadow p-6 col-span-2">
+        <h3 class="text-gray-500 text-sm mb-3">Rating Distribution</h3>
+        <div class="flex items-end gap-2 h-16">
+            {% for i in range(1, 6) %}
+            <div class="flex-1 flex flex-col items-center">
+                <div class="w-full bg-blue-100 rounded-t relative" style="height: {{ (rating_distribution.get(i, 0) / (total or 1)) * 100 }}%">
+                    <span class="absolute -top-5 left-1/2 transform -translate-x-1/2 text-xs text-gray-600">{{ rating_distribution.get(i, 0) }}</span>
+                </div>
+                <span class="text-xs text-gray-500 mt-1">{{ i }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Surveys Table -->
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ticket</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rating</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Feedback</th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {% for survey in surveys %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
+                    {{ survey.created_at.strftime('%Y-%m-%d %H:%M') }}
+                </td>
+                <td class="px-6 py-4 text-sm">
+                    <a href="#" class="text-blue-600 hover:text-blue-800">#{{ survey.ticket_id }}</a>
+                </td>
+                <td class="px-6 py-4 text-sm text-gray-900">
+                    {{ survey.user_name or 'Anonymous' }}
+                </td>
+                <td class="px-6 py-4">
+                    <div class="flex items-center">
+                        {% for i in range(1, 6) %}
+                        <svg class="w-5 h-5 {% if i <= survey.rating %}text-yellow-400{% else %}text-gray-300{% endif %}" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                        </svg>
+                        {% endfor %}
+                        <span class="ml-2 text-sm text-gray-600">({{ survey.rating }})</span>
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-gray-600 max-w-md">
+                    {% if survey.feedback %}
+                    <p class="truncate" title="{{ survey.feedback }}">{{ survey.feedback }}</p>
+                    {% else %}
+                    <span class="text-gray-400">No feedback provided</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                    No survey responses yet
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="bg-gray-50 px-4 py-3 flex items-center justify-between border-t border-gray-200">
+        <div class="text-sm text-gray-700">
+            Showing page {{ page }} of {{ total_pages }}
+        </div>
+        <div class="flex gap-2">
+            {% if page > 1 %}
+            <a href="?page={{ page - 1 }}" class="px-3 py-1 border rounded hover:bg-gray-100">Previous</a>
+            {% endif %}
+            {% if page < total_pages %}
+            <a href="?page={{ page + 1 }}" class="px-3 py-1 border rounded hover:bg-gray-100">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

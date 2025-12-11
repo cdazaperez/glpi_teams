@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-3xl">
+    <form method="POST" class="bg-white rounded-lg shadow p-6 space-y-6">
+        <!-- Basic Info -->
+        <div class="space-y-4">
+            <h3 class="text-lg font-medium border-b pb-2">Basic Information</h3>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Rule Name *</label>
+                <input type="text" name="name" required value="{{ rule.name if rule else '' }}"
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                <textarea name="description" rows="2"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">{{ rule.description if rule else '' }}</textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Priority (lower = higher priority)</label>
+                    <input type="number" name="priority" min="1" max="999" value="{{ rule.priority if rule else 100 }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div class="flex items-end">
+                    <label class="flex items-center">
+                        <input type="checkbox" name="is_active" value="true" {% if not rule or rule.is_active %}checked{% endif %}
+                               class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="ml-2 text-sm text-gray-700">Rule is active</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conditions -->
+        <div class="space-y-4">
+            <h3 class="text-lg font-medium border-b pb-2">Conditions (JSON)</h3>
+            <p class="text-sm text-gray-500">Define when this rule should match. Leave empty to match all tickets.</p>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Conditions JSON</label>
+                <textarea name="conditions_json" rows="6" id="conditions_json"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md font-mono text-sm focus:ring-blue-500 focus:border-blue-500"
+                          placeholder='{"category_id": [1, 2], "keywords": ["urgent"], "priority": {"gte": 4}}'>{{ rule.conditions | tojson(indent=2) if rule and rule.conditions else '{}' }}</textarea>
+                <p class="mt-1 text-xs text-gray-500">
+                    Available conditions: category_id, keywords, priority, urgency, title_regex, content_regex
+                </p>
+            </div>
+
+            <!-- Quick Condition Builder -->
+            <div x-data="{ showBuilder: false }" class="bg-gray-50 p-4 rounded">
+                <button type="button" @click="showBuilder = !showBuilder" class="text-sm text-blue-600 hover:text-blue-800">
+                    Toggle Condition Builder
+                </button>
+
+                <div x-show="showBuilder" x-cloak class="mt-4 space-y-3">
+                    <div>
+                        <label class="block text-sm text-gray-600">Category IDs (comma separated)</label>
+                        <input type="text" id="builder_categories" placeholder="1, 2, 3"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600">Keywords (comma separated)</label>
+                        <input type="text" id="builder_keywords" placeholder="urgent, critical, VIP"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600">Minimum Priority</label>
+                        <select id="builder_priority" class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                            <option value="">Any</option>
+                            <option value="3">Medium (3+)</option>
+                            <option value="4">High (4+)</option>
+                            <option value="5">Very High (5+)</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="buildConditions()" class="px-4 py-2 bg-gray-600 text-white rounded text-sm hover:bg-gray-700">
+                        Generate JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="space-y-4">
+            <h3 class="text-lg font-medium border-b pb-2">Actions</h3>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Assign to Group</label>
+                    <select name="assign_to_group_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">-- Select Group --</option>
+                        {% for group in groups %}
+                        <option value="{{ group.id }}" {% if rule and rule.assign_to_group_id == group.id %}selected{% endif %}>
+                            {{ group.completename or group.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Assign to User ID</label>
+                    <input type="number" name="assign_to_user_id" value="{{ rule.assign_to_user_id if rule and rule.assign_to_user_id else '' }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                           placeholder="GLPI User ID">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Override Priority</label>
+                    <select name="set_priority" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">-- Don't change --</option>
+                        <option value="1" {% if rule and rule.set_priority == 1 %}selected{% endif %}>1 - Very Low</option>
+                        <option value="2" {% if rule and rule.set_priority == 2 %}selected{% endif %}>2 - Low</option>
+                        <option value="3" {% if rule and rule.set_priority == 3 %}selected{% endif %}>3 - Medium</option>
+                        <option value="4" {% if rule and rule.set_priority == 4 %}selected{% endif %}>4 - High</option>
+                        <option value="5" {% if rule and rule.set_priority == 5 %}selected{% endif %}>5 - Very High</option>
+                        <option value="6" {% if rule and rule.set_priority == 6 %}selected{% endif %}>6 - Major</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="flex justify-end gap-4 pt-4 border-t">
+            <a href="/admin/rules" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300">
+                Cancel
+            </a>
+            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                {{ 'Update Rule' if rule else 'Create Rule' }}
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function buildConditions() {
+    const conditions = {};
+
+    const categories = document.getElementById('builder_categories').value;
+    if (categories) {
+        const catIds = categories.split(',').map(c => parseInt(c.trim())).filter(c => !isNaN(c));
+        if (catIds.length > 0) {
+            conditions.category_id = catIds.length === 1 ? catIds[0] : catIds;
+        }
+    }
+
+    const keywords = document.getElementById('builder_keywords').value;
+    if (keywords) {
+        conditions.keywords = keywords.split(',').map(k => k.trim()).filter(k => k);
+    }
+
+    const priority = document.getElementById('builder_priority').value;
+    if (priority) {
+        conditions.priority = { gte: parseInt(priority) };
+    }
+
+    document.getElementById('conditions_json').value = JSON.stringify(conditions, null, 2);
+}
+</script>
+{% endblock %}

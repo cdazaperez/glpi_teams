@@ -29,6 +29,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.cards import AdaptiveCardBuilder
 from app.schemas import TicketCreateRequest, FollowupCreateRequest
+from app.surveys.cards import SurveyCardBuilder
 
 logger = get_logger(__name__)
 
@@ -43,7 +44,7 @@ class TeamsBot(ActivityHandler):
     - Conversation updates
     """
 
-    def __init__(self, ticket_service, user_service, glpi_client):
+    def __init__(self, ticket_service, user_service, glpi_client, survey_service=None):
         """
         Initialize the bot.
 
@@ -51,11 +52,13 @@ class TeamsBot(ActivityHandler):
             ticket_service: TicketService instance
             user_service: UserService instance
             glpi_client: GLPIClient instance
+            survey_service: SurveyService instance (optional)
         """
         super().__init__()
         self.ticket_service = ticket_service
         self.user_service = user_service
         self.glpi = glpi_client
+        self.survey_service = survey_service
 
         # Command patterns
         self.commands = {
@@ -119,6 +122,10 @@ class TeamsBot(ActivityHandler):
             "listAgentTickets": self._handle_agent_tickets,
             "showDashboard": self._handle_dashboard,
             "cancel": self._handle_cancel,
+            # Survey handlers
+            "submitSurvey": self._process_survey_submission,
+            "skipSurvey": self._process_skip_survey,
+            "quickRating": self._process_quick_rating,
         }
 
         handler = handlers.get(action)
@@ -563,3 +570,131 @@ class TeamsBot(ActivityHandler):
         # Try AAD object ID as fallback to query Graph API
         # This would require additional Graph API call
         return None
+
+    # ========================================
+    # Survey Handlers
+    # ========================================
+
+    async def _process_survey_submission(
+        self,
+        turn_context: TurnContext,
+        data: Dict[str, Any],
+    ) -> None:
+        """Process full survey submission."""
+        try:
+            if not self.survey_service:
+                await turn_context.send_activity("Survey service is not available.")
+                return
+
+            ticket_id = int(data.get("ticketId", 0))
+            teams_user_id = turn_context.activity.from_property.id
+
+            # Extract survey data
+            rating = int(data.get("rating", 0))
+            feedback = data.get("feedback", "").strip() or None
+            resolution_satisfaction = int(data.get("resolutionSatisfaction", 0)) or None
+            response_time_satisfaction = int(data.get("responseTimeSatisfaction", 0)) or None
+            would_recommend = data.get("wouldRecommend", "").lower() == "true"
+
+            if not rating:
+                await turn_context.send_activity("Please select a rating before submitting.")
+                return
+
+            # Process the survey
+            survey = await self.survey_service.process_survey_response(
+                ticket_id=ticket_id,
+                teams_user_id=teams_user_id,
+                rating=rating,
+                feedback=feedback,
+                resolution_satisfaction=resolution_satisfaction,
+                response_time_satisfaction=response_time_satisfaction,
+                would_recommend=would_recommend,
+            )
+
+            # Send thank you card
+            thank_you_card = SurveyCardBuilder.survey_thank_you_card(rating=rating)
+            await self._send_card(turn_context, thank_you_card)
+
+            logger.info(
+                "Survey submitted",
+                ticket_id=ticket_id,
+                rating=rating,
+                user=teams_user_id,
+            )
+
+        except ValueError as e:
+            logger.warning("Survey validation error", error=str(e))
+            await turn_context.send_activity(f"Invalid survey data: {str(e)}")
+
+        except Exception as e:
+            logger.error("Failed to process survey", error=str(e))
+            await turn_context.send_activity(
+                "Sorry, we couldn't process your feedback. Please try again later."
+            )
+
+    async def _process_skip_survey(
+        self,
+        turn_context: TurnContext,
+        data: Dict[str, Any],
+    ) -> None:
+        """Process survey skip action."""
+        try:
+            ticket_id = data.get("ticketId", "Unknown")
+            teams_user_id = turn_context.activity.from_property.id
+
+            logger.info(
+                "Survey skipped",
+                ticket_id=ticket_id,
+                user=teams_user_id,
+            )
+
+            await turn_context.send_activity(
+                "No problem! Your feedback is always welcome if you change your mind. "
+                "Thanks for using our support service."
+            )
+
+        except Exception as e:
+            logger.error("Failed to process skip survey", error=str(e))
+
+    async def _process_quick_rating(
+        self,
+        turn_context: TurnContext,
+        data: Dict[str, Any],
+    ) -> None:
+        """Process quick one-click rating."""
+        try:
+            if not self.survey_service:
+                await turn_context.send_activity("Survey service is not available.")
+                return
+
+            ticket_id = int(data.get("ticketId", 0))
+            rating = int(data.get("rating", 0))
+            teams_user_id = turn_context.activity.from_property.id
+
+            if not ticket_id or not rating:
+                await turn_context.send_activity("Invalid rating data.")
+                return
+
+            # Process the quick rating
+            survey = await self.survey_service.process_survey_response(
+                ticket_id=ticket_id,
+                teams_user_id=teams_user_id,
+                rating=rating,
+            )
+
+            # Send thank you card
+            thank_you_card = SurveyCardBuilder.survey_thank_you_card(rating=rating)
+            await self._send_card(turn_context, thank_you_card)
+
+            logger.info(
+                "Quick rating submitted",
+                ticket_id=ticket_id,
+                rating=rating,
+                user=teams_user_id,
+            )
+
+        except Exception as e:
+            logger.error("Failed to process quick rating", error=str(e))
+            await turn_context.send_activity(
+                "Sorry, we couldn't record your rating. Please try again."
+            )

@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.logging import setup_logging, get_logger
@@ -20,6 +21,7 @@ from app.api.dependencies import (
     close_glpi_client,
 )
 from app.api.routes import bot, tickets, webhooks, admin, health
+from app.admin import admin_router
 
 logger = get_logger(__name__)
 
@@ -117,6 +119,19 @@ def create_app() -> FastAPI:
     app.include_router(tickets.router)
     app.include_router(webhooks.router)
     app.include_router(admin.router)
+
+    # Admin web panel
+    app.include_router(admin_router)
+
+    # Mount static files for admin panel
+    try:
+        app.mount(
+            "/admin/static",
+            StaticFiles(directory="app/admin/static"),
+            name="admin-static"
+        )
+    except Exception:
+        pass  # Static files directory may not exist
 
     return app
 
