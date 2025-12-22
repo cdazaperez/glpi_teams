@@ -93,11 +93,15 @@ class GLPIClient:
         base_url: Optional[str] = None,
         app_token: Optional[str] = None,
         user_token: Optional[str] = None,
+        username: Optional[str] = None,
+        password: Optional[str] = None,
     ):
-        self.base_url = (base_url or settings.glpi_url).rstrip("/")
+        self.base_url = (base_url or settings.glpi_api_url).rstrip("/")
         self.api_url = f"{self.base_url}/apirest.php"
         self.app_token = app_token or settings.glpi_app_token
         self.user_token = user_token or settings.glpi_user_token
+        self.username = username or settings.glpi_username
+        self.password = password or settings.glpi_password
 
         self.session_token: Optional[str] = None
         self._client: Optional[httpx.AsyncClient] = None
@@ -130,13 +134,21 @@ class GLPIClient:
 
     @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
     async def _init_session(self) -> None:
-        """Initialize GLPI session."""
+        """Initialize GLPI session using user_token or username/password."""
+        import base64
+
         headers = self._get_headers(with_session=False)
 
         if self.user_token:
+            # Authentication with user_token
             headers["Authorization"] = f"user_token {self.user_token}"
+        elif self.username and self.password:
+            # Authentication with username/password (Basic Auth)
+            credentials = f"{self.username}:{self.password}"
+            encoded = base64.b64encode(credentials.encode()).decode()
+            headers["Authorization"] = f"Basic {encoded}"
         else:
-            raise GLPIAuthError("User token required for authentication")
+            raise GLPIAuthError("Either user_token or username/password required for authentication")
 
         response = await self._client.get(
             f"{self.api_url}/initSession",

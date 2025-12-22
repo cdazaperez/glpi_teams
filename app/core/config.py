@@ -31,17 +31,23 @@ class Settings(BaseSettings):
     workers: int = 4
 
     # GLPI Configuration
-    glpi_url: str = Field(..., description="GLPI instance URL")
+    glpi_url: str = Field(default="", description="GLPI instance URL")
+    glpi_base_url: Optional[str] = Field(default=None, description="GLPI instance URL (alias)")
     glpi_app_token: str = Field(..., description="GLPI App Token")
     glpi_user_token: Optional[str] = Field(None, description="GLPI User Token")
     glpi_username: Optional[str] = None
     glpi_password: Optional[str] = None
 
-    # Azure Bot Service
-    microsoft_app_id: str = Field(..., description="Microsoft App ID")
-    microsoft_app_password: str = Field(..., description="Microsoft App Password")
-    microsoft_tenant_id: str = Field(..., description="Azure Tenant ID")
-    bot_endpoint: str = Field("", description="Bot messaging endpoint URL")
+    @property
+    def glpi_api_url(self) -> str:
+        """Get GLPI URL (supports both GLPI_URL and GLPI_BASE_URL)."""
+        return self.glpi_base_url or self.glpi_url
+
+    # Azure Bot Service (optional for GLPI-only testing)
+    microsoft_app_id: str = Field(default="", description="Microsoft App ID")
+    microsoft_app_password: str = Field(default="", description="Microsoft App Password")
+    microsoft_tenant_id: str = Field(default="", description="Azure Tenant ID")
+    bot_endpoint: str = Field(default="", description="Bot messaging endpoint URL")
 
     # Microsoft Graph API
     graph_client_id: Optional[str] = None
@@ -67,7 +73,7 @@ class Settings(BaseSettings):
     n8n_api_key: Optional[str] = None
 
     # Security
-    secret_key: str = Field(..., description="Secret key for JWT")
+    secret_key: str = Field(default="change-this-in-production", description="Secret key for JWT")
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     cors_origins: str = "https://teams.microsoft.com"
