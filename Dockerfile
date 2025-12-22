@@ -38,8 +38,6 @@ RUN pip install --no-cache /wheels/*
 # Copy application code
 COPY app/ ./app/
 COPY config/ ./config/
-COPY alembic/ ./alembic/ 2>/dev/null || true
-COPY alembic.ini ./alembic.ini 2>/dev/null || true
 
 # Set ownership
 RUN chown -R appuser:appuser /app
